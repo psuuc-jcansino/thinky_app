@@ -44,17 +44,4 @@ class LocalProfileService {
     profiles.removeWhere((p) => p.id == id);
     await saveProfiles(profiles);
   }
-
-  static Future<bool> verifyPin({
-    required String profileId,
-    required String pin,
-  }) async {
-    final profiles = await getProfiles();
-    final profile = profiles.firstWhere(
-      (p) => p.id == profileId,
-      orElse: () => throw Exception('Profile not found'),
-    );
-
-    return profile.pin == pin;
-  }
 }

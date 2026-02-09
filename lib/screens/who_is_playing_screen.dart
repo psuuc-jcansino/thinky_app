@@ -5,7 +5,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../models/kid_profile.dart';
 import '../services/local_profile_service.dart';
 import '../widgets/kid_avatar_card.dart';
-import '../widgets/pin_modal.dart';
 import 'add_kid_screen.dart';
 import 'home_screen.dart';
 
@@ -33,9 +32,7 @@ class _WhoIsPlayingScreenState extends State<WhoIsPlayingScreen> {
   }
 
   KidProfile? get _selectedProfile {
-    if (selectedProfileId == null) return null;
-    if (profiles.isEmpty) return null;
-
+    if (selectedProfileId == null || profiles.isEmpty) return null;
     try {
       return profiles.firstWhere((p) => p.id == selectedProfileId);
     } catch (_) {
@@ -133,12 +130,6 @@ class _WhoIsPlayingScreenState extends State<WhoIsPlayingScreen> {
                             });
                           },
                           onDelete: () async {
-                            final pinOk = await showPinModal(
-                              context: context,
-                              profile: profile,
-                            );
-                            if (!pinOk || !mounted) return;
-
                             await LocalProfileService.deleteProfile(profile.id);
                             if (!mounted) return;
 
@@ -177,12 +168,6 @@ class _WhoIsPlayingScreenState extends State<WhoIsPlayingScreen> {
                                 onTap: () async {
                                   final profile = _selectedProfile;
                                   if (profile == null) return;
-
-                                  final pinOk = await showPinModal(
-                                    context: context,
-                                    profile: profile,
-                                  );
-                                  if (!pinOk || !mounted) return;
 
                                   final updatedProfile =
                                       await Navigator.push<KidProfile>(

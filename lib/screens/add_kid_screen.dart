@@ -16,25 +16,20 @@ class _AddKidScreenState extends State<AddKidScreen> {
 
   final _nameFocus = FocusNode();
   final _ageFocus = FocusNode();
-  final _pinFocus = FocusNode();
 
   final _nameController = TextEditingController();
   final _ageController = TextEditingController(text: '5');
-  final _pinController = TextEditingController();
 
   int _age = 5;
   String _selectedAvatar = kidAvatars.first;
 
-  bool get _isValid =>
-      _nameController.text.trim().isNotEmpty &&
-      _pinController.text.trim().length == 4;
+  bool get _isValid => _nameController.text.trim().isNotEmpty;
 
   @override
   void initState() {
     super.initState();
     _nameFocus.addListener(() => _scrollToField(_nameFocus));
     _ageFocus.addListener(() => _scrollToField(_ageFocus));
-    _pinFocus.addListener(() => _scrollToField(_pinFocus));
   }
 
   @override
@@ -42,10 +37,8 @@ class _AddKidScreenState extends State<AddKidScreen> {
     _scrollController.dispose();
     _nameFocus.dispose();
     _ageFocus.dispose();
-    _pinFocus.dispose();
     _nameController.dispose();
     _ageController.dispose();
-    _pinController.dispose();
     super.dispose();
   }
 
@@ -90,7 +83,6 @@ class _AddKidScreenState extends State<AddKidScreen> {
       name: _nameController.text.trim(),
       age: _age,
       avatar: _selectedAvatar,
-      pin: _pinController.text.trim(),
     );
 
     await LocalProfileService.addProfile(profile);
@@ -331,24 +323,6 @@ class _AddKidScreenState extends State<AddKidScreen> {
                               : null,
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 22),
-
-                    _label("Create a PIN"),
-                    const SizedBox(height: 10),
-                    TextField(
-                      focusNode: _pinFocus,
-                      controller: _pinController,
-                      obscureText: true,
-                      maxLength: 4,
-                      textAlign: TextAlign.center,
-                      keyboardType: TextInputType.number,
-                      decoration: _field("••••"),
-                      style: GoogleFonts.fredoka(
-                        fontSize: 26,
-                        letterSpacing: 14,
-                        color: fieldTextColor,
-                      ),
                     ),
 
                     const SizedBox(height: 120),

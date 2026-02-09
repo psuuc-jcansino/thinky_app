@@ -1,13 +1,14 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../constants/category.dart';
 import '../constants/prefs_keys.dart';
 import '../models/kid_profile.dart';
 import '../screens/difficulty_screen.dart';
 import '../screens/profile_screen.dart';
-import '../screens/edit_profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final KidProfile profile;
@@ -18,34 +19,40 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   late KidProfile _profile;
   int _totalStars = 0;
+
+  static const int starsPerLevel = 10;
+  late AnimationController _starController;
 
   @override
   void initState() {
     super.initState();
     _profile = widget.profile;
     _loadTotalStars();
+
+    _starController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 8),
+    )..repeat();
   }
+
+  @override
+  void dispose() {
+    _starController.dispose();
+    super.dispose();
+  }
+
+  int get level => (_totalStars ~/ starsPerLevel) + 1;
+  double get progress => (_totalStars % starsPerLevel) / starsPerLevel;
 
   Future<void> _loadTotalStars() async {
     final prefs = await SharedPreferences.getInstance();
     final starsKey = '${PrefKeys.totalStars}_${_profile.id}';
     final stars = prefs.getInt(starsKey) ?? 0;
     if (mounted) setState(() => _totalStars = stars);
-  }
-
-  Future<void> _editProfile() async {
-    final updatedProfile = await Navigator.push<KidProfile>(
-      context,
-      MaterialPageRoute(builder: (_) => EditProfileScreen(profile: _profile)),
-    );
-
-    if (updatedProfile != null && mounted) {
-      setState(() => _profile = updatedProfile);
-      _loadTotalStars();
-    }
   }
 
   Future<void> _openProfile() async {
@@ -58,6 +65,19 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _profile = updatedProfile);
       _loadTotalStars();
     }
+  }
+
+  void _openDifficulty(CategoryType category) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DifficultyScreen(
+          category: category,
+          profile: _profile,
+          totalStars: _totalStars,
+        ),
+      ),
+    );
   }
 
   @override
@@ -104,28 +124,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           ClipRRect(
                             borderRadius: BorderRadius.circular(16),
-                            child:
-                                _profile.avatar != null &&
-                                    _profile.avatar!.isNotEmpty
-                                ? Image.asset(
-                                    'lib/assets/avatars/${_profile.avatar!}',
-                                    width: 52,
-                                    height: 52,
-                                    fit: BoxFit.cover,
-                                  )
-                                : Container(
-                                    width: 52,
-                                    height: 52,
-                                    alignment: Alignment.center,
-                                    color: Colors.white.withOpacity(0.25),
-                                    child: Text(
-                                      _profile.name[0],
-                                      style: GoogleFonts.fredoka(
-                                        fontSize: 24,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
+                            child: Image.asset(
+                              'lib/assets/avatars/${_profile.avatar}',
+                              width: 52,
+                              height: 52,
+                              fit: BoxFit.cover,
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -152,13 +156,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                           ),
-                          GestureDetector(
-                            onTap: _editProfile,
-                            child: const FaIcon(
-                              FontAwesomeIcons.penToSquare,
-                              size: 20,
-                              color: Colors.white,
-                            ),
+
+                          /// ⭐ EMPHASIZED LEVEL INDICATOR
+                          LevelIndicator(
+                            level: level,
+                            progress: progress,
+                            animation: _starController,
                           ),
                         ],
                       ),
@@ -173,17 +176,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Align(
                           alignment: Alignment.centerLeft,
-                          child: SizedBox(
-                            width: 56,
-                            child: GestureDetector(
-                              onTap: () {
-                                Navigator.pop(context, _profile);
-                              },
-                              child: const FaIcon(
-                                FontAwesomeIcons.chevronLeft,
-                                size: 26,
-                                color: Colors.white,
-                              ),
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.pop(context, _profile);
+                            },
+                            child: const FaIcon(
+                              FontAwesomeIcons.chevronLeft,
+                              size: 26,
+                              color: Colors.white,
                             ),
                           ),
                         ),
@@ -276,19 +276,121 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
 
-  void _openDifficulty(CategoryType category) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => DifficultyScreen(
-          category: category,
-          profile: _profile,
-          totalStars: _totalStars,
+/// ⭐ STAR + BIG LEVEL TEXT
+class LevelIndicator extends StatelessWidget {
+  final int level;
+  final double progress;
+  final Animation<double> animation;
+
+  const LevelIndicator({
+    super.key,
+    required this.level,
+    required this.progress,
+    required this.animation,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        /// LEFT: LEVEL TEXT + NUMBER
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(
+              "LEVEL",
+              style: GoogleFonts.fredoka(
+                fontSize: 11,
+                letterSpacing: 1.2,
+                color: Colors.white.withOpacity(0.9),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              level.toString(),
+              textAlign: TextAlign.center,
+              style: GoogleFonts.fredoka(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ],
         ),
-      ),
+
+        const SizedBox(width: 10),
+
+        /// RIGHT: HALO + ROTATING STAR
+        SizedBox(
+          width: 48,
+          height: 48,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              CustomPaint(
+                size: const Size(48, 48),
+                painter: _HaloPainter(progress),
+              ),
+              AnimatedBuilder(
+                animation: animation,
+                builder: (_, child) => Transform.rotate(
+                  angle: animation.value * 2 * pi,
+                  child: child,
+                ),
+                child: const Icon(
+                  Icons.star,
+                  size: 26,
+                  color: Color(0xFFFFD700),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
+}
+
+/// 🎯 HALO PAINTER
+class _HaloPainter extends CustomPainter {
+  final double progress;
+  _HaloPainter(this.progress);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const strokeWidth = 5.0;
+    final rect = Offset.zero & size;
+    final startAngle = -pi / 2;
+
+    final bgPaint = Paint()
+      ..color = Colors.white.withOpacity(0.35)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+
+    final fgPaint = Paint()
+      ..color = const Color(0xFFFFD700)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(rect.deflate(strokeWidth / 2), 0, 2 * pi, false, bgPaint);
+
+    canvas.drawArc(
+      rect.deflate(strokeWidth / 2),
+      startAngle,
+      2 * pi * progress,
+      false,
+      fgPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_) => true;
 }
 
 class CategoryCard extends StatelessWidget {

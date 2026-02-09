@@ -18,18 +18,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   final _nameFocus = FocusNode();
   final _ageFocus = FocusNode();
-  final _pinFocus = FocusNode();
 
   late TextEditingController _nameController;
   late TextEditingController _ageController;
-  late TextEditingController _pinController;
 
   late int _age;
   late String _selectedAvatar;
 
-  bool get _isValid =>
-      _nameController.text.trim().isNotEmpty &&
-      _pinController.text.trim().length == 4;
+  bool get _isValid => _nameController.text.trim().isNotEmpty;
 
   @override
   void initState() {
@@ -38,12 +34,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _nameController = TextEditingController(text: widget.profile.name);
     _age = widget.profile.age;
     _ageController = TextEditingController(text: _age.toString());
-    _pinController = TextEditingController(text: widget.profile.pin);
     _selectedAvatar = widget.profile.avatar ?? kidAvatars.first;
 
     _nameFocus.addListener(() => _scrollToField(_nameFocus));
     _ageFocus.addListener(() => _scrollToField(_ageFocus));
-    _pinFocus.addListener(() => _scrollToField(_pinFocus));
   }
 
   @override
@@ -51,10 +45,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _scrollController.dispose();
     _nameFocus.dispose();
     _ageFocus.dispose();
-    _pinFocus.dispose();
     _nameController.dispose();
     _ageController.dispose();
-    _pinController.dispose();
     super.dispose();
   }
 
@@ -97,7 +89,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       name: _nameController.text.trim(),
       age: int.tryParse(_ageController.text.trim()) ?? _age,
       avatar: _selectedAvatar,
-      pin: _pinController.text.trim(),
     );
 
     await LocalProfileService.updateProfile(updatedProfile);
@@ -150,7 +141,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
             ),
           ),
-
           SafeArea(
             child: Padding(
               padding: EdgeInsets.only(
@@ -337,24 +327,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               : null,
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 22),
-
-                    _label("Change your PIN"),
-                    const SizedBox(height: 10),
-                    TextField(
-                      focusNode: _pinFocus,
-                      controller: _pinController,
-                      obscureText: true,
-                      maxLength: 4,
-                      textAlign: TextAlign.center,
-                      keyboardType: TextInputType.number,
-                      decoration: _field("••••"),
-                      style: GoogleFonts.fredoka(
-                        fontSize: 26,
-                        letterSpacing: 14,
-                        color: fieldTextColor,
-                      ),
                     ),
                     const SizedBox(height: 120),
                   ],
